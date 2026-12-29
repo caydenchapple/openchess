@@ -406,6 +406,18 @@ cg-board square.oc.premove-dest { background: radial-gradient(transparent 0%, tr
 .today-board cg-board { border-radius: 0; box-shadow: none; }
 .today-board coords { display: none; }
 @media (max-width: 720px) { .tcard { grid-template-columns: 1fr; padding: 20px; } .today-board { display: none; } }
+.learn-start-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(270px, .9fr); gap: 16px; align-items: stretch; }
+.learn-play-card { display: grid; align-content: start; gap: .6rem; }
+.learn-play-card h2 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+.learn-play-card p { margin: 0; }
+.learn-play-card .fields { margin-top: .2rem; }
+.learn-play-head { margin-bottom: 1rem; }
+.learn-play-head h1, .learn-play-head p { margin: 0; }
+.learn-play-setup { max-width: 720px; margin-inline: auto; }
+.learn-play-game .side { min-width: 0; }
+.learn-play-feedback { box-shadow: none; padding: .8rem; }
+.learn-play-moves { max-height: 340px; }
+@media (max-width: 720px) { .learn-start-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .course { display: grid; gap: 32px; }
 .course-title { margin: 0 0 -16px; font-size: .9rem; font-weight: 500; color: var(--muted); }

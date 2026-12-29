@@ -9,6 +9,8 @@ import { aggregate } from '../stats.js';
 import { icon } from '../icons.js';
 import { CURRICULUM } from '../lessons-data.js';
 import { dueLines } from '../gambits-logic.js';
+import { LEVELS } from '../engine.js';
+import { mount as mountLearnPlay } from './learn-play.js';
 import {
   dayKey, currentStreak, addPoints, weekView, reviewExercise, dueIds, planSession, playerLevel, recordResult, getSkill,
   topicChance, exerciseRating, exerciseIndex, flatLessons, DAILY_GOAL, TOPIC_BASE,
@@ -46,6 +48,7 @@ function lessonState(L, lesson) {
 let prepared = null; // the plan the hub showed, so "Start" runs exactly that
 export function mount(root, params) {
   const cleanups = [];
+  if (params[0] === 'play') return mountLearnPlay(root, params.slice(1));
   if (params[0] === 'train' || params[0] === 'daily') return session(root, cleanups, { plan: prepared?.day === today() ? prepared.plan : null });
   if (params[0] === 'lesson' && lessonById(params[1])) return session(root, cleanups, { lesson: lessonById(params[1]) });
   if (params[0]) { location.hash = '#/learn'; return () => {}; }
@@ -66,6 +69,29 @@ function hub(root, cleanups) {
   // ---- today's session: a real position from it sits beside the button, so you see what you are about to do
   const first = plan.items.find((i) => i.type === 'ex');
   const firstEx = first && idx.get(first.id)?.ex;
+  const botRating = get().ratings.computer.r;
+  const defaultLevel = LEVELS.reduce((best, level) =>
+    Math.abs(level.elo - botRating) < Math.abs(best.elo - botRating) ? level : best, LEVELS[0]);
+  const levelSelect = h('select', { 'aria-label': 'Bot rating' },
+    [...LEVELS].sort((a, b) => a.elo - b.elo).map((level) =>
+      h('option', { value: String(level.id), selected: level.id === defaultLevel.id }, `${level.name} · ${level.elo}`)));
+  const colorSelect = h('select', { 'aria-label': 'Choose your side' },
+    h('option', { value: 'random' }, 'Random side'),
+    h('option', { value: 'w' }, 'White'),
+    h('option', { value: 'b' }, 'Black'));
+  const playLink = h('a', { class: 'btn primary big', href: `#/learn/play/${levelSelect.value}/${colorSelect.value}` }, icon('play', 16), 'Start game');
+  const updatePlayLink = () => { playLink.href = `#/learn/play/${levelSelect.value}/${colorSelect.value}`; };
+  levelSelect.addEventListener('change', updatePlayLink);
+  colorSelect.addEventListener('change', updatePlayLink);
+  const playCard = h('section', { class: 'panel learn-play-card' },
+    h('h2', {}, 'Play & learn'),
+    h('p', { class: 'small muted' }, 'Play a full game against a bot. Every move gets a Review rating and coaching tip, for both sides. Rewind any time to revisit the feedback.'),
+    h('div', { class: 'fields' },
+      h('div', { class: 'field' }, h('label', { for: 'learn-bot-level' }, 'Bot rating'), levelSelect),
+      h('div', { class: 'field' }, h('label', { for: 'learn-play-color' }, 'Your side'), colorSelect)),
+    playLink);
+  levelSelect.id = 'learn-bot-level';
+  colorSelect.id = 'learn-play-color';
   const miniEl = h('div', { class: 'boardwrap today-board', 'aria-hidden': 'true' });
   const why = (f) => h('li', {}, h('b', {}, lessonById(f.topic)?.title ?? f.topic), h('span', {}, f.reason));
   const today_ = h('section', { class: 'panel tcard' },
@@ -144,7 +170,7 @@ function hub(root, cleanups) {
     h('header', { class: 'l-head' }, h('h1', {}, 'Learn'), h('p', {}, 'Short lessons and exercises, picked to fit how you play.')),
     h('div', { class: 'l-grid' },
       h('div', { class: 'l-main' },
-        today_,
+        h('div', { class: 'learn-start-grid' }, today_, playCard),
         h('div', { class: 'course' }, h('h2', { class: 'course-title' }, 'Course'), units),
         h('a', { class: 'lrow plain', href: '#/train' },
           h('span', { class: 'node' }, icon('target', 16)),

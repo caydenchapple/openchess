@@ -151,6 +151,7 @@ export function mount(root) {
       me: { name: get().player.name, rating: get().ratings.computer.r },
       opp: { name: level.group === 'legend' || level.group === 'famous' ? level.name : `Computer · ${level.name}`, rating: level.elo },
       id: uid(10), ephemeral: !!c.ephemeral, reviewGameId: c.reviewGameId,
+      startFen: c.reviewPosition || undefined,
     };
     timed = c.time > 0;
     clocks = timed ? { w: c.time * 60_000, b: c.time * 60_000 } : { w: 0, b: 0 };
@@ -414,7 +415,7 @@ export function mount(root) {
     play('move');
     renderMoves(); renderStatus();
   }
-  const startFen = () => undefined;
+  const startFen = () => G?.startFen;
 
   // ← → ↑ ↓ and Home/End look back through the moves
   const onKey = (e) => {
